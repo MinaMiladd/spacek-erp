@@ -1,0 +1,7 @@
+👤 Seeding owner account...
+   ✅ Space K Owner — owner@spacek.co
+   🔑 Password: SpaceK@Owner2026
+
+👤 Seeding GM account...
+   ✅ General Manager — gm@spacek.co
+   🔑 Password: SpaceK@GM2026

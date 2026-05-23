@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    /* ألوان Space K المقتبسة */
+    --primary: 160 84% 39%; /* الأخضر المميز */
+    --primary-foreground: 0 0% 100%;
+    
+    --background: 210 40% 98%; /* رمادي فاتح جداً للخلفية */
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    
+    /* الألوان اللي هنستخدمها للـ Sidebar والـ Elements */
+    --sidebar-bg: 222 47% 11%; /* الأزرق النيفي الغامق بتاع الفوتر */
+    --sidebar-foreground: 210 40% 98%;
+  }
+}

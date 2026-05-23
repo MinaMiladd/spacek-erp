@@ -1,0 +1,19 @@
+# Node
+node_modules
+npm-debug.log
+
+# Environment files (سري جداً!)
+.env
+.env.local
+.env.development
+.env.test
+.env.production
+
+# Next.js / Build
+.next
+dist
+out
+build
+
+# Prisma
+.prisma

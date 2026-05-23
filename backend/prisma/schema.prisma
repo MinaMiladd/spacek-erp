@@ -1,0 +1,158 @@
+datasource db {
+  provider = "postgresql"
+  // ✅ لا url هنا في Prisma 7 — تنتقل لـ prisma.config.ts
+}
+
+generator client {
+  provider = "prisma-client-js"
+  // ✅ حذفنا previewFeatures — مش محتاجها في Prisma 7
+}
+
+// ══════════════════════════════════════════════
+// ENUMS
+// ══════════════════════════════════════════════
+
+enum UserRole {
+  owner
+  gm
+  team_leader
+  member
+}
+
+enum DepartmentType {
+  WEB_DEV
+  SALES
+  GRAPHIC_DESIGN
+  DATA_ENTRY
+  HR
+  ACCOUNTANT
+}
+
+enum TaskStatus {
+  pending
+  in_progress
+  review
+  done
+  blocked
+}
+
+enum TaskPriority {
+  low
+  normal
+  high
+  urgent
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+}
+
+// ══════════════════════════════════════════════
+// MODELS
+// ══════════════════════════════════════════════
+
+model Department {
+  id        Int            @id @default(autoincrement())
+  name      DepartmentType @unique
+  slug      String         @unique @db.VarChar(40)
+  color     String         @default("#6D28D9") @db.VarChar(7)
+  createdAt DateTime       @default(now()) @map("created_at")
+  users     User[]
+  tasks     Task[]
+
+  @@map("departments")
+}
+
+model User {
+  id           String      @id @default(uuid()) @db.Uuid
+  fullName     String      @map("full_name") @db.VarChar(100)
+  email        String      @unique @db.VarChar(150)
+  passwordHash String      @map("password_hash")
+  role         UserRole    @default(member)
+  departmentId Int?        @map("department_id")
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  isActive     Boolean     @default(true) @map("is_active")
+  avatarUrl    String?     @map("avatar_url")
+  phone        String?     @db.VarChar(20)
+  lastLogin    DateTime?   @map("last_login")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @default(now()) @updatedAt @map("updated_at")
+
+  tasksAssignedBy Task[]        @relation("TasksAssignedBy")
+  tasksAssignedTo Task[]        @relation("TasksAssignedTo")
+  taskComments    TaskComment[]
+  auditLogs       AuditLog[]
+  attendance      Attendance[]
+
+  @@index([email], map: "idx_users_email")
+  @@index([departmentId], map: "idx_users_dept")
+  @@map("users")
+}
+
+model Task {
+  id             String       @id @default(uuid()) @db.Uuid
+  title          String       @db.VarChar(255)
+  description    String?
+  status         TaskStatus   @default(pending)
+  priority       TaskPriority @default(normal)
+  departmentId   Int?         @map("department_id")
+  department     Department?  @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  assignedBy     String       @map("assigned_by") @db.Uuid
+  assignedByUser User         @relation("TasksAssignedBy", fields: [assignedBy], references: [id], onDelete: Restrict)
+  assignedTo     String?      @map("assigned_to") @db.Uuid
+  assignedToUser User?        @relation("TasksAssignedTo", fields: [assignedTo], references: [id], onDelete: SetNull)
+  dueDate        DateTime?    @map("due_date") @db.Date
+  completedAt    DateTime?    @map("completed_at")
+  notes          String?
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @default(now()) @updatedAt @map("updated_at")
+  comments       TaskComment[]
+
+  @@index([assignedTo], map: "idx_tasks_assigned_to")
+  @@index([departmentId], map: "idx_tasks_department_id")
+  @@index([status], map: "idx_tasks_status")
+  @@map("tasks")
+}
+
+model TaskComment {
+  id        Int      @id @default(autoincrement())
+  taskId    String   @map("task_id") @db.Uuid
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String   @map("user_id") @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("task_comments")
+}
+
+model Attendance {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime         @db.Date
+  checkIn   DateTime         @map("check_in")
+  checkOut  DateTime?        @map("check_out")
+  status    AttendanceStatus @default(PRESENT)
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at")
+
+  @@unique([userId, date])
+  @@map("attendance")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    String?  @map("user_id") @db.Uuid
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String   @db.VarChar(80)
+  entity    String?  @db.VarChar(60)
+  entityId  String?  @map("entity_id")
+  metadata  Json?
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}
